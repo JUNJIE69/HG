@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>翻页显示（外部txt）</title>
+    <style>
+        /* 极简风格 */
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            text-align: center;
+            margin-top: 50px;
+            font-size: 18px;
+        }
+        #content {
+            margin-bottom: 20px;
+        }
+        #controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button, input, #pageInfo {
+            font-size: 18px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 4px 12px;
+            background: white;
+            cursor: pointer;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+        input[type="number"] {
+            width: 50px;
+            text-align: center;
+            padding: 4px;
+        }
+        button:hover:not(:disabled) {
+            background: #eee;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="content">加载中...</div>
+
+    <div id="controls">
+        <button id="prev">上一页</button>
+        <span id="pageInfo">1/3</span>
+        <button id="next">下一页</button>
+        <span>跳转</span>
+        <input type="number" id="jumpInput" min="1" max="3" value="1">
+        <button id="jumpBtn">跳转</button>
+    </div>
+
+    <script>
+        // ---------- 配置 ----------
+        const files = ['1.txt', '2.txt', '3.txt'];   // 三个txt文件名，按顺序
+        const total = files.length;
+        let current = 1;                // 当前页码（从1开始）
+        let textData = [];              // 存放加载后的三段文字
+
+        // DOM 引用
+        const contentEl = document.getElementById('content');
+        const pageInfoEl = document.getElementById('pageInfo');
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        const jumpInput = document.getElementById('jumpInput');
+        const jumpBtn = document.getElementById('jumpBtn');
+
+        // ---------- 加载所有 txt 文件 ----------
+        async function loadAllTexts() {
+            try {
+                const promises = files.map(file => fetch(file).then(res => {
+                    if (!res.ok) throw new Error(`无法加载 ${file}`);
+                    return res.text();
+                }));
+                textData = await Promise.all(promises);
+                render();   // 加载完成后渲染
+            } catch (error) {
+                contentEl.textContent = '加载失败，请检查txt文件是否存在';
+                console.error(error);
+            }
+        }
+
+        // ---------- 渲染 ----------
+        function render() {
+            if (textData.length === 0) return;
+            contentEl.textContent = textData[current - 1];
+            pageInfoEl.textContent = current + '/' + total;
+            prevBtn.disabled = (current === 1);
+            nextBtn.disabled = (current === total);
+            jumpInput.value = current;
+        }
+
+        // ---------- 事件绑定 ----------
+        prevBtn.addEventListener('click', () => {
+            if (current > 1) { current--; render(); }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (current < total) { current++; render(); }
+        });
+
+        jumpBtn.addEventListener('click', () => {
+            let val = parseInt(jumpInput.value);
+            if (!isNaN(val) && val >= 1 && val <= total) {
+                current = val;
+                render();
+            } else {
+                alert('请输入 1 到 ' + total + ' 之间的页码');
+            }
+        });
+
+        jumpInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') jumpBtn.click();
+        });
+
+        // ---------- 启动 ----------
+        loadAllTexts();
+    </script>
+
+</body>
+</html>
